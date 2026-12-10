@@ -352,7 +352,8 @@ async function loadWalletTransactions() {
       const outgoingNano = outgoing.reduce((sum, msg) => sum + Number(msg.value || 0), 0);
       const incomingNano = Number(incoming.value || 0);
       const isOutgoing = outgoingNano > 0;
-      const amount = isOutgoing ? outgoingNano : incomingNano;
+      const feeNano = Number(tx.total_fees || 0);
+      const amount = isOutgoing ? outgoingNano + feeNano : incomingNano;
       const counterparty = isOutgoing
         ? (outgoing.find(msg => msg.destination)?.destination || '—')
         : (incoming.source || '—');
