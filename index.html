@@ -207,7 +207,7 @@ header{align-items:flex-start}
 <div class="toolbar" style="margin-top:12px">
 <button type="button" class="secondary" id="prepareBuyBtn">Перенести данные в учёт</button>
 </div>
-<div class="hint">Открой Fragment и заверши покупку на самом сайте. После оплаты перенеси username и количество Stars в форму учёта ниже, затем укажи фактические TON, расходы в ₽ и курс. Приложение не отправляет платежи и не подтверждает покупку автоматически.</div>
+<div class="hint">После завершения покупки нажми на Fragment кнопку «Покупка завершена — вернуть в учёт». Username и количество Stars перенесутся в форму автоматически. Проверь их, внеси фактически потраченные TON и ₽, затем сам нажми «Добавить». Приложение не подтверждает оплату и не создаёт запись автоматически.</div>
 </section>
 
 <section class="panel">
@@ -445,6 +445,7 @@ async function startApp() {
   showApp();
   await loadEntries();
   startRealtime();
+  handleFragmentReturn();
 }
 
 async function addEntry(row) {
@@ -836,6 +837,33 @@ $('fragmentOpenLink').addEventListener('click', () => {
   if (stars) url.searchParams.set('ff_stars', stars);
   $('fragmentOpenLink').href = url.toString();
 });
+function handleFragmentReturn() {
+  const params = new URLSearchParams(location.search);
+  if (params.get('ff_complete') !== '1') return;
+
+  const username = (params.get('ff_username') || '').replace(/^@+/, '').trim();
+  const stars = Number(params.get('ff_stars') || 0);
+  if (!username || !Number.isSafeInteger(stars) || stars < 1) {
+    alert('Не удалось перенести данные покупки. Проверь username и количество Stars.');
+    return;
+  }
+
+  $('person').value = '@' + username;
+  $('stars').value = String(stars);
+  $('received').value = '0';
+  if (!$('purchaseDate').value) $('purchaseDate').value = today();
+
+  const cleanUrl = new URL(location.href);
+  cleanUrl.searchParams.delete('ff_complete');
+  cleanUrl.searchParams.delete('ff_username');
+  cleanUrl.searchParams.delete('ff_stars');
+  history.replaceState(history.state, '', cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+
+  alert('Данные перенесены. Внеси фактические TON, расходы в ₽ и курс, затем нажми «Добавить». Это не проверка оплаты — запись создаётся только после твоего нажатия.');
+  $('addForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  $('ton').focus({ preventScroll: true });
+}
+
 $('prepareBuyBtn').addEventListener('click', () => {
   const username = $('buyUsername').value.trim().replace(/^@+/, '');
   const stars = Number($('buyStars').value);
