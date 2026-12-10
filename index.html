@@ -543,7 +543,7 @@ async function loadWalletTransactions() {
 
 let lastTonRate = 0;
 
-async async function fetchTonRate(showMessage = true) {
+async function fetchTonRate(showMessage = true) {
   const status = $('rateStatus');
   try {
     if (status && showMessage) status.textContent = 'Обновляю курс TON/RUB…';
