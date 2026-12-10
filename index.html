@@ -1118,7 +1118,7 @@ function handleFragmentReturn() {
     return;
   }
 
-  $('person').value = '@' + username;
+  $('person').value = '';
   $('stars').value = String(stars);
   $('received').value = '0';
   fetchTonRate();
@@ -1130,9 +1130,9 @@ function handleFragmentReturn() {
   cleanUrl.searchParams.delete('ff_stars');
   history.replaceState(history.state, '', cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
 
-  alert('Данные перенесены. Внеси фактические TON, расходы в ₽ и курс, затем нажми «Добавить». Это не проверка оплаты — запись создаётся только после твоего нажатия.');
+  alert('Количество Stars перенесено, курс TON обновляется. Добавь имя вручную, внеси фактические TON и расходы в ₽, затем нажми «Добавить». Это не проверка оплаты.');
   $('addForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
-  $('ton').focus({ preventScroll: true });
+  $('person').focus({ preventScroll: true });
 }
 
 $('prepareBuyBtn').addEventListener('click', () => {
@@ -1150,7 +1150,7 @@ $('prepareBuyBtn').addEventListener('click', () => {
     return;
   }
 
-  $('person').value = '@' + username;
+  $('person').value = '';
   $('stars').value = String(stars);
   $('received').value = '0';
   fetchTonRate();
