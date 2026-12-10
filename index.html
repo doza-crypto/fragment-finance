@@ -362,15 +362,16 @@ async function loadWalletTransactions() {
     for (const tx of transactions) {
       const incoming = tx.in_msg || {};
       const outgoing = Array.isArray(tx.out_msgs) ? tx.out_msgs : [];
+      const messages = [incoming, ...outgoing];
+      const comment = messages.map(getMessageComment).find(value => value && String(value).trim()) || '';
+      const stars = extractStars(comment);
+      if (!Number.isInteger(stars) || stars <= 0) continue;
       const outgoingNano = outgoing.reduce((sum, msg) => sum + Number(msg.value || 0), 0);
       const incomingNano = Number(incoming.value || 0);
       const isOutgoing = outgoingNano > 0;
       const feeNano = Number(tx.total_fees || 0);
       const amount = isOutgoing ? outgoingNano + feeNano : incomingNano;
-      const counterparty = isOutgoing
-        ? (outgoing.find(msg => msg.destination)?.destination || '—')
-        : (incoming.source || '—');
-      if (!Number.isInteger(stars) || stars <= 0) continue;
+      const counterparty = isOutgoing ? (outgoing.find(msg => msg.destination)?.destination || '—') : (incoming.source || '—');
       const tr = document.createElement('tr');
       const date = document.createElement('td');
       const type = document.createElement('td');
@@ -378,12 +379,8 @@ async function loadWalletTransactions() {
       const party = document.createElement('td');
       const commentCell = document.createElement('td');
       const linkCell = document.createElement('td');
-      const messages = [incoming, ...outgoing];
-      const comment = messages.map(getMessageComment).find(value => value && String(value).trim()) || '';
-      const stars = extractStars(comment);
       commentCell.textContent = '⭐ ' + stars.toLocaleString('ru-RU') + ' Stars';
       commentCell.title = String(comment || stars + ' Stars');
-      commentCell.title = comment || '';
       const timestamp = Number(tx.now || tx.utime || 0);
       date.textContent = timestamp ? new Date(timestamp * 1000).toLocaleString('ru-RU') : '—';
       type.textContent = isOutgoing ? 'Исходящая' : (incoming.source ? 'Входящая' : 'Другая');
@@ -404,11 +401,12 @@ async function loadWalletTransactions() {
     }
     if (matchedTransactions) {
       table.classList.remove('hidden');
-      status.textContent = 'Найдено Fragment-операций со Stars: ' + matchedTransactions + '. Остальные транзакции скрыты.';
+      status.textContent = 'Найдено операций с количеством Stars: ' + matchedTransactions + '. Остальные транзакции скрыты.';
     } else {
       table.classList.add('hidden');
       status.textContent = 'В последних 50 операциях не найдено комментариев с количеством Stars. Нажми «Обновить» позже или проверь более старые операции.';
     }
+  } catch (error) {
     status.textContent = 'Не удалось загрузить историю: ' + error.message +
       '. Можно повторить позже; подключение кошелька при этом сохранено.';
     table.classList.add('hidden');
