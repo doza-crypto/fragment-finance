@@ -358,6 +358,7 @@ async function loadWalletTransactions() {
       if (/^\d{1,7}$/.test(value)) return Number(value);
       return null;
     };
+    let matchedTransactions = 0;
     for (const tx of transactions) {
       const incoming = tx.in_msg || {};
       const outgoing = Array.isArray(tx.out_msgs) ? tx.out_msgs : [];
@@ -369,6 +370,7 @@ async function loadWalletTransactions() {
       const counterparty = isOutgoing
         ? (outgoing.find(msg => msg.destination)?.destination || '—')
         : (incoming.source || '—');
+      if (!Number.isInteger(stars) || stars <= 0) continue;
       const tr = document.createElement('tr');
       const date = document.createElement('td');
       const type = document.createElement('td');
@@ -379,9 +381,8 @@ async function loadWalletTransactions() {
       const messages = [incoming, ...outgoing];
       const comment = messages.map(getMessageComment).find(value => value && String(value).trim()) || '';
       const stars = extractStars(comment);
-      commentCell.textContent = comment
-        ? (stars ? '⭐ ' + stars.toLocaleString('ru-RU') + ' Stars · ' : '') + String(comment)
-        : '—';
+      commentCell.textContent = '⭐ ' + stars.toLocaleString('ru-RU') + ' Stars';
+      commentCell.title = String(comment || stars + ' Stars');
       commentCell.title = comment || '';
       const timestamp = Number(tx.now || tx.utime || 0);
       date.textContent = timestamp ? new Date(timestamp * 1000).toLocaleString('ru-RU') : '—';
@@ -399,10 +400,15 @@ async function loadWalletTransactions() {
       } else linkCell.textContent = '—';
       tr.append(date, type, amountCell, party, commentCell, linkCell);
       body.appendChild(tr);
+      matchedTransactions++;
     }
-    table.classList.remove('hidden');
-    status.textContent = 'Загружено операций: ' + transactions.length + '. Показаны последние 50 транзакций.';
-  } catch (error) {
+    if (matchedTransactions) {
+      table.classList.remove('hidden');
+      status.textContent = 'Найдено Fragment-операций со Stars: ' + matchedTransactions + '. Остальные транзакции скрыты.';
+    } else {
+      table.classList.add('hidden');
+      status.textContent = 'В последних 50 операциях не найдено комментариев с количеством Stars. Нажми «Обновить» позже или проверь более старые операции.';
+    }
     status.textContent = 'Не удалось загрузить историю: ' + error.message +
       '. Можно повторить позже; подключение кошелька при этом сохранено.';
     table.classList.add('hidden');
