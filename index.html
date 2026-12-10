@@ -352,8 +352,11 @@ async function loadWalletTransactions() {
       return decoded.text || decoded.comment || decoded.value || decoded.message || '';
     };
     const extractStars = comment => {
-      const match = String(comment || '').match(/(?:⭐\s*)?(\d[\d\s,]*)\s*(?:⭐|stars?\b)/i);
-      return match ? Number(match[1].replace(/[\s,]/g, '')) : null;
+      const value = String(comment || '').trim();
+      const match = value.match(/(?:⭐\s*)?(\d[\d\s,]*)\s*(?:⭐|stars?\b)/i);
+      if (match) return Number(match[1].replace(/[\s,]/g, ''));
+      if (/^\d{1,7}$/.test(value)) return Number(value);
+      return null;
     };
     for (const tx of transactions) {
       const incoming = tx.in_msg || {};
