@@ -666,17 +666,24 @@ async function loadEntries() {
   const { data, error } = await db
     .from('stars_purchases')
     .select('*')
+    .eq('user_id', currentUser.id)
     .order('created_at', { ascending: false });
 
   if (error) {
-    setStatus('Ошибка загрузки');
+    setStatus('Ошибка загрузки: ' + error.message);
     alert('Не удалось загрузить записи: ' + error.message);
     return;
   }
 
   entries = (data || []).map(normalizeRow);
-  render();
-  setStatus('Облако подключено');
+  try {
+    render();
+  } catch (renderError) {
+    setStatus('Данные получены (' + entries.length + '), ошибка отображения');
+    alert('Записи загружены, но не отображаются: ' + renderError.message);
+    return;
+  }
+  setStatus('Облако: ' + entries.length + ' записей · ' + (currentUser.email || currentUser.id));
 }
 
 function startRealtime() {
