@@ -328,6 +328,17 @@ async function loadWalletTransactions() {
   }
   button.disabled = true;
   status.textContent = 'Загружаю операции и расшифровываю комментарии…';
+  const hiddenKey = 'fragmentFinanceHiddenTonTx:' + activeWalletAddress;
+  const getHiddenHashes = () => {
+    try {
+      const value = JSON.parse(localStorage.getItem(hiddenKey) || '[]');
+      return new Set(Array.isArray(value) ? value : []);
+    } catch {
+      return new Set();
+    }
+  };
+  const hiddenHashes = getHiddenHashes();
+  let hiddenCount = 0;
   body.replaceChildren();
   try {
     const endpoint = 'https://toncenter.com/api/v3/transactions?account=' +
@@ -435,6 +446,12 @@ async function loadWalletTransactions() {
       }
       if (!starsMatch) continue;
 
+      const hash = tx.hash || '';
+      if (hash && hiddenHashes.has(hash)) {
+        hiddenCount++;
+        continue;
+      }
+
       const stars = starsMatch.count;
       const outgoingNano = outgoing.reduce((sum, msg) => sum + Number(msg.value || 0), 0);
       const feeNano = Number(tx.total_fees || 0);
@@ -458,7 +475,6 @@ async function loadWalletTransactions() {
         ? String(counterparty).slice(0, 8) + '…' + String(counterparty).slice(-6)
         : '—';
 
-      const hash = tx.hash || '';
       if (hash) {
         const link = document.createElement('a');
         link.href = 'https://tonviewer.com/transaction/' + encodeURIComponent(hash);
@@ -470,6 +486,29 @@ async function loadWalletTransactions() {
         linkCell.textContent = '—';
       }
 
+      if (hash) {
+        const hideButton = document.createElement('button');
+        hideButton.type = 'button';
+        hideButton.className = 'secondary small';
+        hideButton.textContent = 'Скрыть';
+        hideButton.style.marginLeft = '6px';
+        hideButton.addEventListener('click', () => {
+          if (!confirm('Скрыть эту операцию только в FRAGMENT // FINANCE? В блокчейне она останется.')) return;
+          hiddenHashes.add(hash);
+          try {
+            localStorage.setItem(hiddenKey, JSON.stringify([...hiddenHashes]));
+            tr.remove();
+            matchedTransactions = Math.max(0, matchedTransactions - 1);
+            hiddenCount++;
+            status.textContent = 'Операция скрыта. Скрыто на этом устройстве: ' + hiddenCount + '.';
+            if (!body.children.length) table.classList.add('hidden');
+          } catch (error) {
+            alert('Не удалось сохранить скрытие в этом браузере: ' + error.message);
+          }
+        });
+        linkCell.appendChild(hideButton);
+      }
+
       tr.append(date, type, amountCell, party, commentCell, linkCell);
       body.appendChild(tr);
       matchedTransactions++;
@@ -478,10 +517,13 @@ async function loadWalletTransactions() {
     if (matchedTransactions) {
       table.classList.remove('hidden');
       status.textContent = 'Найдено исходящих операций с количеством Stars: ' +
-        matchedTransactions + '. Остальные транзакции скрыты.';
+        matchedTransactions + (hiddenCount ? '. Ранее скрыто: ' + hiddenCount + '.' : '') +
+        ' Остальные транзакции скрыты.';
     } else {
       table.classList.add('hidden');
-      status.textContent = 'В последних 100 операциях не найдено исходящих комментариев с количеством Stars. Если покупка старше — обновим поиск по более ранним операциям.';
+      status.textContent = hiddenCount
+        ? 'Все найденные операции скрыты: ' + hiddenCount + '.'
+        : 'В последних 100 операциях не найдено исходящих комментариев с количеством Stars. Если покупка старше — обновим поиск по более ранним операциям.';
     }
   } catch (error) {
     status.textContent = 'Не удалось загрузить историю: ' + error.message +
