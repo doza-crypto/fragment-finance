@@ -219,6 +219,20 @@ header{align-items:flex-start}
 <div class="hint" id="walletStatus" style="margin-top:10px">Кошелёк не подключён.</div>
 <div class="hint" id="walletAddress" style="overflow-wrap:anywhere;display:none"></div>
 <button type="button" class="secondary small hidden" id="walletDisconnect" style="margin-top:10px">Отключить кошелёк</button>
+<div style="margin-top:16px">
+  <div class="panel-head">
+    <h3 style="margin:0">История операций TON</h3>
+    <button type="button" class="secondary small hidden" id="walletTxRefresh">Обновить</button>
+  </div>
+  <div class="hint" id="walletTxStatus">Подключи кошелёк, чтобы загрузить последние операции.</div>
+  <div style="overflow-x:auto;margin-top:10px">
+    <table id="walletTxTable" class="hidden" style="width:100%;min-width:620px">
+      <thead><tr><th>Дата</th><th>Тип</th><th>Сумма TON</th><th>Контрагент</th><th>Транзакция</th></tr></thead>
+      <tbody id="walletTxBody"></tbody>
+    </table>
+  </div>
+  <div class="hint">Данные загружаются из публичного TON Center API. Это история блокчейна, не подтверждение покупки Stars.</div>
+</div>
 <div class="hint">Подключение передаёт приложению публичный адрес. Приложение не запрашивает подпись сообщений и не отправляет транзакции. Seed-фраза и приватный ключ не нужны.</div>
 </section>
 
@@ -300,6 +314,83 @@ const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 let tonConnectUI = null;
 
+let activeWalletAddress = null;
+
+async function loadWalletTransactions() {
+  const status = $('walletTxStatus');
+  const button = $('walletTxRefresh');
+  const table = $('walletTxTable');
+  const body = $('walletTxBody');
+  if (!activeWalletAddress) {
+    status.textContent = 'Сначала подключи Gram Wallet.';
+    table.classList.add('hidden');
+    return;
+  }
+  button.disabled = true;
+  status.textContent = 'Загружаю последние операции из TON Mainnet…';
+  body.replaceChildren();
+  try {
+    const endpoint = 'https://toncenter.com/api/v3/transactions?account=' +
+      encodeURIComponent(activeWalletAddress) + '&limit=50&sort=desc';
+    const response = await fetch(endpoint, { headers: { Accept: 'application/json' } });
+    if (!response.ok) throw new Error('TON Center ответил: HTTP ' + response.status);
+    const data = await response.json();
+    const transactions = Array.isArray(data.transactions) ? data.transactions : [];
+    if (!transactions.length) {
+      status.textContent = 'Операций не найдено. Проверь адрес и сеть кошелька.';
+      table.classList.add('hidden');
+      return;
+    }
+    const nanoToTon = value => {
+      const n = Number(value || 0);
+      return Number.isFinite(n) ? (n / 1e9).toFixed(4) : '0.0000';
+    };
+    const shortAddress = value => value ? String(value).slice(0, 8) + '…' + String(value).slice(-6) : '—';
+    for (const tx of transactions) {
+      const incoming = tx.in_msg || {};
+      const outgoing = Array.isArray(tx.out_msgs) ? tx.out_msgs : [];
+      const outgoingNano = outgoing.reduce((sum, msg) => sum + Number(msg.value || 0), 0);
+      const incomingNano = Number(incoming.value || 0);
+      const isOutgoing = outgoingNano > 0;
+      const amount = isOutgoing ? outgoingNano : incomingNano;
+      const counterparty = isOutgoing
+        ? (outgoing.find(msg => msg.destination)?.destination || '—')
+        : (incoming.source || '—');
+      const tr = document.createElement('tr');
+      const date = document.createElement('td');
+      const type = document.createElement('td');
+      const amountCell = document.createElement('td');
+      const party = document.createElement('td');
+      const linkCell = document.createElement('td');
+      const timestamp = Number(tx.now || tx.utime || 0);
+      date.textContent = timestamp ? new Date(timestamp * 1000).toLocaleString('ru-RU') : '—';
+      type.textContent = isOutgoing ? 'Исходящая' : (incoming.source ? 'Входящая' : 'Другая');
+      amountCell.textContent = (isOutgoing ? '−' : '+') + nanoToTon(amount) + ' TON';
+      party.textContent = shortAddress(counterparty);
+      const hash = tx.hash || '';
+      if (hash) {
+        const link = document.createElement('a');
+        link.href = 'https://tonviewer.com/transaction/' + encodeURIComponent(hash);
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = 'Открыть ↗';
+        linkCell.appendChild(link);
+      } else linkCell.textContent = '—';
+      tr.append(date, type, amountCell, party, linkCell);
+      body.appendChild(tr);
+    }
+    table.classList.remove('hidden');
+    status.textContent = 'Загружено операций: ' + transactions.length + '. Показаны последние 50 транзакций.';
+  } catch (error) {
+    status.textContent = 'Не удалось загрузить историю: ' + error.message +
+      '. Можно повторить позже; подключение кошелька при этом сохранено.';
+    table.classList.add('hidden');
+  } finally {
+    button.disabled = false;
+  }
+}
+
+
 function initTonConnect() {
   const status = $('walletStatus');
   const address = $('walletAddress');
@@ -319,6 +410,10 @@ function initTonConnect() {
     tonConnectUI.onStatusChange(wallet => {
       if (!wallet) {
         status.textContent = 'Кошелёк не подключён.';
+        activeWalletAddress = null;
+        $('walletTxRefresh').classList.add('hidden');
+        $('walletTxStatus').textContent = 'Подключи кошелёк, чтобы загрузить последние операции.';
+        $('walletTxTable').classList.add('hidden');
         address.textContent = '';
         address.style.display = 'none';
         disconnect.classList.add('hidden');
@@ -326,6 +421,10 @@ function initTonConnect() {
       }
 
       const rawAddress = wallet.account.address;
+      activeWalletAddress = rawAddress;
+      $('walletTxRefresh').classList.remove('hidden');
+      $('walletTxRefresh').onclick = loadWalletTransactions;
+      loadWalletTransactions();
       status.textContent = 'Кошелёк подключён. Сеть: ' +
         (wallet.account.chain === '-239' ? 'TON Mainnet' : wallet.account.chain);
       address.textContent = 'Публичный адрес: ' + rawAddress;
