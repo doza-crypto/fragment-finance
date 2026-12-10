@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FRAGMENT // FINANCE</title>
+<style>
+:root{
+--bg:#070b18;--panel:rgba(15,24,48,.85);
+--line:rgba(120,169,255,.2);--cyan:#69e4ff;
+--muted:#91a2c4;--text:#edf4ff;
+--green:#70e6b1;--red:#ff7f9b;--amber:#ffd17c;
+}
+*{box-sizing:border-box}
+body{
+margin:0;min-height:100vh;color:var(--text);
+font:15px/1.5 Inter,Segoe UI,Arial,sans-serif;
+background:
+radial-gradient(ellipse at 15% 5%,#152653 0,transparent 36%),
+radial-gradient(ellipse at 90% 20%,#17204a 0,transparent 32%),
+linear-gradient(145deg,#050814,#0a1024 55%,#080d1b);
+background-attachment:fixed
+}
+body:before{
+content:"";position:fixed;inset:0;pointer-events:none;
+opacity:.38;
+background-image:
+radial-gradient(1px 1px at 10% 20%,#fff 98%,transparent),
+radial-gradient(1px 1px at 75% 15%,#9beaff 98%,transparent),
+radial-gradient(1px 1px at 45% 80%,#fff 98%,transparent),
+radial-gradient(1px 1px at 88% 72%,#fff 98%,transparent);
+background-size:230px 190px
+}
+.wrap{max-width:1250px;margin:auto;padding:30px 20px 60px;position:relative}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:25px}
+.brand{display:flex;align-items:center;gap:13px}
+.logo{
+width:48px;height:48px;border-radius:15px;
+display:grid;place-items:center;font-size:23px;
+background:linear-gradient(135deg,#203d78,#14244b);
+border:1px solid #6bcfff55;box-shadow:0 0 30px #4baaff22
+}
+.eyebrow{font-size:10px;letter-spacing:3px;color:var(--cyan);font-weight:800}
+.brand h1{font-size:21px;letter-spacing:1.5px;margin:2px 0 0}
+.sub{color:var(--muted);font-size:12px}
+.status{
+border:1px solid var(--line);border-radius:999px;
+padding:8px 13px;color:#a8bddf;font-size:12px;background:#0d1730aa
+}
+h2{font-size:14px;letter-spacing:1.5px;text-transform:uppercase;margin:0 0 15px;color:#b9c9e8}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:22px}
+.card,.panel{
+background:linear-gradient(145deg,rgba(19,31,61,.9),rgba(10,18,39,.9));
+border:1px solid var(--line);border-radius:18px;
+box-shadow:0 12px 35px #0003;backdrop-filter:blur(14px)
+}
+.card{padding:16px;min-height:105px}
+.card .label{font-size:11px;color:var(--muted);margin-bottom:9px}
+.value{font-size:23px;font-weight:750}
+.accent{color:var(--cyan)}.green{color:var(--green)}
+.panel{padding:20px;margin-bottom:18px}
+.panel-head{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:16px}
+.panel-head h2{margin:0}
+button{
+border:0;border-radius:11px;padding:10px 15px;
+font-weight:700;color:#061323;
+background:linear-gradient(110deg,#76e8ff,#8ca8ff);
+cursor:pointer
+}
+button:hover:not(:disabled){filter:brightness(1.1)}
+button:disabled{opacity:.5;cursor:not-allowed}
+button.secondary{color:#d8e6ff;background:#17284d;border:1px solid #5476b755}
+button.danger{color:#ffb6c4;background:#3a1c35;border:1px solid #ff7f9b44}
+button.small{padding:7px 10px;font-size:12px}
+.button-link{display:inline-flex;align-items:center;justify-content:center;min-height:41px;padding:10px 15px;border-radius:11px;text-decoration:none;font-weight:700;color:#061323;background:linear-gradient(110deg,#76e8ff,#8ca8ff);white-space:nowrap}
+.button-link:hover{filter:brightness(1.1)}
+form.gridform{
+display:grid;grid-template-columns:repeat(4,1fr);
+gap:10px;align-items:end
+}
+.buy-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:end}
+.field label{display:block;color:var(--muted);font-size:11px;margin:0 0 6px 2px}
+.field input{
+width:100%;height:41px;border-radius:10px;
+border:1px solid #40578266;background:#080f23;
+color:var(--text);padding:0 10px;outline:none;font:inherit
+}
+.field input:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #69e4ff16}
+.hint{font-size:11px;color:#8194b8;margin-top:11px}
+.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.search{
+max-width:220px;height:36px;border-radius:10px;
+border:1px solid #40578266;background:#080f23;
+color:var(--text);padding:0 11px
+}
+.table-wrap{overflow:auto}
+table{width:100%;border-collapse:collapse;min-width:1050px}
+th{
+text-align:left;color:#8296bc;font-size:10px;
+letter-spacing:1px;text-transform:uppercase;
+padding:12px 9px;border-bottom:1px solid var(--line)
+}
+td{padding:12px 9px;border-bottom:1px solid #ffffff0d;font-size:13px}
+tbody tr:hover{background:#ffffff06}
+.name{font-weight:700;color:#e8f3ff}
+.subline{font-size:11px;color:#8194b8;margin-top:3px}
+.rate-missing{color:var(--amber);font-size:12px}
+.actions{display:flex;gap:6px}
+.empty{text-align:center;padding:30px;color:#8194b8}
+.bottom{display:flex;justify-content:space-between;gap:12px;margin-top:14px;color:#8194b8;font-size:11px}
+.auth{max-width:430px;margin:8vh auto;padding:24px}
+.auth .field{margin:12px 0}
+.auth input{height:44px}
+.auth-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
+.notice{font-size:12px;color:#9eb2d6;margin-top:12px;min-height:18px}
+.hidden{display:none!important}
+.modal-back{
+position:fixed;inset:0;background:#020612bb;display:none;
+align-items:center;justify-content:center;padding:18px;z-index:5
+}
+.modal-back.show{display:flex}
+.modal{
+width:min(500px,100%);max-height:90vh;overflow:auto;
+padding:22px;border-radius:18px;background:#101b36;
+border:1px solid #6b9bdb55;box-shadow:0 20px 70px #0009
+}
+.modal h2{margin-bottom:16px}
+.modal .field{margin-bottom:11px}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+@media(max-width:900px){
+.stats{grid-template-columns:repeat(2,1fr)}
+form.gridform{grid-template-columns:repeat(2,1fr)}
+.buy-grid{grid-template-columns:1fr}
+}
+@media(max-width:600px){
+.wrap{padding:20px 12px 40px}
+header{align-items:flex-start}
+.status{display:none}
+.stats{gap:8px}
+.card{padding:12px;min-height:90px}
+.value{font-size:19px}
+.panel{padding:14px}
+.panel-head{align-items:flex-start;flex-direction:column}
+.toolbar{width:100%}
+.search{max-width:none;flex:1}
+.brand h1{font-size:17px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+<div class="brand">
+<div class="logo">✦</div>
+<div>
+<div class="eyebrow">FRAGMENT // FINANCE</div>
+<h1>STARS ACCOUNTING</h1>
+<div class="sub">Личный облачный учёт Telegram Stars</div>
+</div>
+</div>
+<div class="status" id="status">● Не подключено</div>
+</header>
+
+<section class="panel auth" id="authPanel">
+<h2>Вход в Fragment Finance</h2>
+<div class="field">
+<label for="email">Электронная почта</label>
+<input id="email" type="email" placeholder="name@example.com">
+</div>
+<div class="field">
+<label for="password">Пароль</label>
+<input id="password" type="password" placeholder="Пароль">
+</div>
+<div class="auth-actions">
+<button type="button" id="loginBtn">Войти</button>
+<button type="button" class="secondary" id="signupBtn">Регистрация</button>
+</div>
+<div class="notice" id="authNotice">
+Создай аккаунт один раз. На телефоне используй ту же почту и пароль.
+</div>
+</section>
+
+<main id="app" class="hidden">
+
+<section>
+<h2>Общая статистика</h2>
+<div class="stats">
+<div class="card"><div class="label">Всего куплено</div><div class="value accent" id="sStars">0 ⭐</div></div>
+<div class="card"><div class="label">Потрачено TON</div><div class="value" id="sTon">0 TON</div></div>
+<div class="card"><div class="label">Потрачено ₽</div><div class="value" id="sSpent">0 ₽</div></div>
+<div class="card"><div class="label">Получено с продаж ₽</div><div class="value" id="sReceived">0 ₽</div></div>
+<div class="card"><div class="label">Чистая прибыль</div><div class="value green" id="sProfit">0 ₽</div></div>
+</div>
+</section>
+
+<section class="panel" id="fragmentBuyPanel">
+<div class="panel-head">
+<h2>Покупка через Fragment</h2>
+<span class="status">Официальный сайт · ручное подтверждение</span>
+</div>
+<div class="buy-grid">
+<div class="field"><label for="buyUsername">Telegram username</label><input id="buyUsername" maxlength="60" placeholder="Например, @username"></div>
+<div class="field"><label for="buyStars">Количество Stars</label><input id="buyStars" type="number" min="1" step="1" placeholder="Например, 1000"></div>
+<a class="button-link" id="fragmentOpenLink" href="https://fragment.com/stars/buy" target="_blank" rel="noopener noreferrer">Открыть Fragment ↗</a>
+</div>
+<div class="toolbar" style="margin-top:12px">
+<button type="button" class="secondary" id="prepareBuyBtn">Перенести данные в учёт</button>
+</div>
+<div class="hint">Открой Fragment и заверши покупку на самом сайте. После оплаты перенеси username и количество Stars в форму учёта ниже, затем укажи фактические TON, расходы в ₽ и курс. Приложение не отправляет платежи и не подтверждает покупку автоматически.</div>
+</section>
+
+<section class="panel">
+<div class="panel-head">
+<h2>Новая закупка</h2>
+<button type="button" class="secondary small" id="logoutBtn">Выйти</button>
+</div>
+<form class="gridform" id="addForm">
+<div class="field"><label for="person">Имя</label><input id="person" maxlength="60" placeholder="Например, David" required></div>
+<div class="field"><label for="stars">Куплено ⭐</label><input id="stars" type="number" min="0" step="1" required></div>
+<div class="field"><label for="ton">Потрачено TON</label><input id="ton" type="number" min="0" step="0.000001" required></div>
+<div class="field"><label for="rub">Потрачено ₽</label><input id="rub" type="number" min="0" step="0.01" required></div>
+<div class="field"><label for="received">Получено с продаж ₽</label><input id="received" type="number" min="0" step="0.01" value="0" required></div>
+<div class="field"><label for="tonRate">Курс TON, ₽</label><input id="tonRate" type="number" min="0" step="0.01" value="58" required></div>
+<div class="field"><label for="purchaseDate">Дата закупки</label><input id="purchaseDate" type="date" required></div>
+<button type="submit" id="addSubmitBtn">＋ Добавить</button>
+</form>
+<div class="hint">Курс и дата сохраняются отдельно для каждой закупки. Прибыль = получено с продаж − потрачено.</div>
+</section>
+
+<section class="panel">
+<div class="panel-head">
+<h2>История закупок</h2>
+<div class="toolbar">
+<input class="search" id="search" placeholder="Поиск по имени…">
+<button type="button" class="secondary small" id="exportBtn">Экспорт JSON</button>
+<button type="button" class="secondary small" id="importBtn">Импорт JSON</button>
+<input id="importFile" type="file" accept=".json,application/json" hidden>
+</div>
+</div>
+<div class="table-wrap">
+<table>
+<thead><tr>
+<th>Имя / дата</th><th>Куплено ⭐</th>
+<th>Потрачено TON</th><th>Потрачено ₽</th>
+<th>Получено ₽</th><th>Прибыль ₽</th>
+<th>Курс ₽/TON</th><th>Действия</th>
+</tr></thead>
+<tbody id="rows"></tbody>
+</table>
+<div class="empty" id="empty">Записей пока нет. Добавь первую закупку или импортируй JSON.</div>
+</div>
+<div class="bottom">
+<span id="count">Всего записей: 0</span>
+<span>Облачная синхронизация</span>
+</div>
+</section>
+</main>
+</div>
+
+<div class="modal-back" id="modalBack">
+<div class="modal">
+<h2>Редактировать закупку</h2>
+<form id="editForm">
+<input id="editId" type="hidden">
+<div class="field"><label for="editPerson">Имя</label><input id="editPerson" maxlength="60" required></div>
+<div class="field"><label for="editStars">Куплено ⭐</label><input id="editStars" type="number" min="0" step="1" required></div>
+<div class="field"><label for="editTon">Потрачено TON</label><input id="editTon" type="number" min="0" step="0.000001" required></div>
+<div class="field"><label for="editRub">Потрачено ₽</label><input id="editRub" type="number" min="0" step="0.01" required></div>
+<div class="field"><label for="editReceived">Получено с продаж ₽</label><input id="editReceived" type="number" min="0" step="0.01" required></div>
+<div class="field"><label for="editRate">Курс TON, ₽</label><input id="editRate" type="number" min="0" step="0.01" required></div>
+<div class="field"><label for="editDate">Дата закупки</label><input id="editDate" type="date" required></div>
+<div class="modal-actions">
+<button type="button" class="secondary" id="cancelEdit">Отмена</button>
+<button type="submit" id="saveEditBtn">Сохранить</button>
+</div>
+</form>
+</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = 'https://boifobtkkxdwugvejujs.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_7lZ08f2wKMTZ3fRrkNfJiw_6qjWD_tf';
+
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let entries = [];
+let currentUser = null;
+let realtimeChannel = null;
+let isImporting = false;
+
+const $ = id => document.getElementById(id);
+
+function money(value) {
+  return (Number(value) || 0).toLocaleString('ru-RU', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  }) + ' ₽';
+}
+
+function number(value, digits = 2) {
+  return (Number(value) || 0).toLocaleString('ru-RU', {
+    maximumFractionDigits: digits
+  });
+}
+
+function today() {
+  const d = new Date();
+  const offset = d.getTimezoneOffset();
+  return new Date(d.getTime() - offset * 60000).toISOString().slice(0, 10);
+}
+
+function safeDate(value) {
+  if (!value) return today();
+  const str = String(value).slice(0, 10);
+  return /^\d{4}-\d{2}-\d{2}$/.test(str) ? str : today();
+}
+
+function profit(entry) {
+  return Number(entry.rub_received || 0) - Number(entry.rub_spent || 0);
+}
+
+function entryFingerprint(item) {
+  return [
+    safeDate(item.created_at),
+    String(item.name || '').trim().toLowerCase(),
+    Number(item.stars || 0),
+    Number(item.ton_spent || 0).toFixed(6),
+    Number(item.rub_spent || 0).toFixed(2),
+    Number(item.rub_received || 0).toFixed(2),
+    Number(item.ton_rate || 0).toFixed(2)
+  ].join('|');
+}
+
+function isValidRecordId(id) {
+  return typeof id === 'string' || typeof id === 'number'
+    ? String(id).trim().length > 0 && !/[<>"']/.test(String(id))
+    : false;
+}
+
+function setStatus(message) {
+  $('status').textContent = '● ' + message;
+}
+
+function setNotice(message, error = false) {
+  $('authNotice').textContent = message;
+  $('authNotice').style.color = error ? '#ff9bad' : '#9eb2d6';
+}
+
+function normalizeRow(row) {
+  return {
+    id: row.id ?? null,
+    name: String(row.name ?? row.person ?? '').trim(),
+    stars: Math.max(0, Number(row.stars || 0)),
+    ton_spent: Math.max(0, Number(row.ton_spent ?? row.ton ?? 0)),
+    rub_spent: Math.max(0, Number(row.rub_spent ?? row.rub ?? 0)),
+    rub_received: Math.max(0, Number(row.rub_received ?? row.repaid ?? 0)),
+    ton_rate: Math.max(0, Number(row.ton_rate ?? 0)),
+    created_at: safeDate(row.created_at)
+  };
+}
+
+function toDatabase(row) {
+  const date = safeDate(row.created_at);
+  return {
+    user_id: currentUser.id,
+    name: String(row.name || '').trim(),
+    stars: Math.max(0, Number(row.stars || 0)),
+    ton_spent: Math.max(0, Number(row.ton_spent || 0)),
+    rub_spent: Math.max(0, Number(row.rub_spent || 0)),
+    rub_received: Math.max(0, Number(row.rub_received || 0)),
+    ton_rate: Math.max(0, Number(row.ton_rate || 0)),
+    created_at: date + 'T12:00:00.000Z'
+  };
+}
+
+function showApp() {
+  $('authPanel').classList.add('hidden');
+  $('app').classList.remove('hidden');
+  setStatus('Облако подключено');
+}
+
+function showAuth() {
+  $('app').classList.add('hidden');
+  $('authPanel').classList.remove('hidden');
+  setStatus('Не подключено');
+}
+
+async function loadEntries() {
+  if (!currentUser) return;
+
+  setStatus('Загрузка…');
+
+  const { data, error } = await db
+    .from('stars_purchases')
+    .select('*')
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    setStatus('Ошибка загрузки');
+    alert('Не удалось загрузить записи: ' + error.message);
+    return;
+  }
+
+  entries = (data || []).map(normalizeRow);
+  render();
+  setStatus('Облако подключено');
+}
+
+function startRealtime() {
+  if (realtimeChannel) {
+    db.removeChannel(realtimeChannel);
+    realtimeChannel = null;
+  }
+
+  realtimeChannel = db
+    .channel('stars-purchases-' + currentUser.id)
+    .on(
+      'postgres_changes',
+      {
+        event: '*',
+        schema: 'public',
+        table: 'stars_purchases',
+        filter: 'user_id=eq.' + currentUser.id
+      },
+      async () => {
+        if (!isImporting) {
+          await loadEntries();
+        }
+      }
+    )
+    .subscribe();
+}
+
+async function startApp() {
+  const { data } = await db.auth.getUser();
+  currentUser = data.user;
+
+  if (!currentUser) {
+    showAuth();
+    return;
+  }
+
+  showApp();
+  await loadEntries();
+  startRealtime();
+}
+
+async function addEntry(row) {
+  const { data, error } = await db
+    .from('stars_purchases')
+    .insert(toDatabase(row))
+    .select()
+    .single();
+
+  if (error) throw error;
+
+  const saved = normalizeRow(data);
+  const existingIndex = entries.findIndex(item => String(item.id) === String(saved.id));
+  if (existingIndex === -1) {
+    entries.unshift(saved);
+  } else {
+    entries[existingIndex] = saved;
+  }
+  render();
+}
+
+async function updateEntry(id, row) {
+  if (!isValidRecordId(id)) {
+    throw new Error('Некорректный идентификатор записи.');
+  }
+
+  const { data, error } = await db
+    .from('stars_purchases')
+    .update(toDatabase(row))
+    .eq('id', id)
+    .select()
+    .single();
+
+  if (error) throw error;
+
+  const updated = normalizeRow(data);
+  const index = entries.findIndex(item => String(item.id) === String(id));
+  if (index !== -1) {
+    entries[index] = updated;
+  } else {
+    entries.unshift(updated);
+  }
+
+  render();
+}
+
+async function deleteEntry(id) {
+  if (!isValidRecordId(id)) {
+    throw new Error('Некорректный идентификатор записи.');
+  }
+
+  const { error } = await db
+    .from('stars_purchases')
+    .delete()
+    .eq('id', id);
+
+  if (error) throw error;
+
+  entries = entries.filter(item => String(item.id) !== String(id));
+  render();
+}
+
+async function register() {
+  const email = $('email').value.trim();
+  const password = $('password').value;
+
+  if (!email || password.length < 6) {
+    setNotice('Укажи почту и пароль минимум из 6 символов.', true);
+    return;
+  }
+
+  $('signupBtn').disabled = true;
+  $('loginBtn').disabled = true;
+  setNotice('Создаём аккаунт…');
+
+  try {
+    const { data, error } = await db.auth.signUp({ email, password });
+
+    if (error) {
+      setNotice(error.message, true);
+      return;
+    }
+
+    if (data.session) {
+      setNotice('Аккаунт создан. Выполняем вход…');
+      await startApp();
+    } else {
+      setNotice('Аккаунт создан. Проверь почту и подтверди регистрацию.');
+    }
+  } finally {
+    $('signupBtn').disabled = false;
+    $('loginBtn').disabled = false;
+  }
+}
+
+async function login() {
+  const email = $('email').value.trim();
+  const password = $('password').value;
+
+  if (!email || !password) {
+    setNotice('Заполни почту и пароль.', true);
+    return;
+  }
+
+  $('loginBtn').disabled = true;
+  $('signupBtn').disabled = true;
+  setNotice('Выполняем вход…');
+
+  try {
+    const { error } = await db.auth.signInWithPassword({ email, password });
+
+    if (error) {
+      setNotice(error.message, true);
+      return;
+    }
+
+    await startApp();
+  } finally {
+    $('loginBtn').disabled = false;
+    $('signupBtn').disabled = false;
+  }
+}
+
+async function logout() {
+  if (realtimeChannel) {
+    await db.removeChannel(realtimeChannel);
+    realtimeChannel = null;
+  }
+
+  await db.auth.signOut();
+  currentUser = null;
+  entries = [];
+  showAuth();
+}
+
+function exportJSON() {
+  const data = {
+    app: 'FRAGMENT // FINANCE',
+    version: 2,
+    exported_at: new Date().toISOString(),
+    entries: entries.map(item => ({
+      id: item.id,
+      name: item.name,
+      stars: item.stars,
+      ton_spent: item.ton_spent,
+      rub_spent: item.rub_spent,
+      rub_received: item.rub_received,
+      ton_rate: item.ton_rate,
+      created_at: safeDate(item.created_at)
+    }))
+  };
+
+  const blob = new Blob(
+    [JSON.stringify(data, null, 2)],
+    { type: 'application/json' }
+  );
+
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'fragment-finance-backup-' + today() + '.json';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+async function importJSON(file) {
+  if (!file || !currentUser || isImporting) return;
+
+  let parsed;
+  try {
+    parsed = JSON.parse(await file.text());
+  } catch {
+    alert('Файл не является корректным JSON.');
+    return;
+  }
+
+  const source = Array.isArray(parsed) ? parsed : parsed?.entries;
+  if (!Array.isArray(source)) {
+    alert('В JSON не найден список записей.');
+    return;
+  }
+
+  if (!source.length) {
+    alert('В файле нет записей.');
+    return;
+  }
+
+  const oldRate = Number(parsed?.tonRate || 0);
+  const existingIds = new Set(entries.map(e => String(e.id)));
+  const existingFingerprints = new Set(entries.map(entryFingerprint));
+  const batchFingerprints = new Set();
+
+  const uniqueRows = [];
+  let skippedDuplicates = 0;
+
+  for (const rawItem of source) {
+    const normalized = normalizeRow(rawItem);
+    if (!normalized.name) continue;
+    if (!normalized.ton_rate && oldRate > 0) {
+      normalized.ton_rate = oldRate;
+    }
+
+    const hasMatchingId = rawItem && rawItem.id != null && existingIds.has(String(rawItem.id));
+    const fp = entryFingerprint(normalized);
+
+    if (hasMatchingId || existingFingerprints.has(fp) || batchFingerprints.has(fp)) {
+      skippedDuplicates++;
+      continue;
+    }
+
+    batchFingerprints.add(fp);
+    uniqueRows.push(toDatabase(normalized));
+  }
+
+  if (!uniqueRows.length) {
+    alert(
+      skippedDuplicates
+        ? 'Все записи из файла уже есть в базе. Новые записи не добавлены.'
+        : 'В файле нет корректных записей с именем.'
+    );
+    return;
+  }
+
+  const confirmText =
+    `Найдено новых записей: ${uniqueRows.length}` +
+    (skippedDuplicates ? `, пропущено дублей: ${skippedDuplicates}` : '') +
+    '. Добавить их в облако?';
+
+  if (!confirm(confirmText)) return;
+
+  isImporting = true;
+  $('importBtn').disabled = true;
+  setStatus('Импорт…');
+
+  try {
+    const { error } = await db
+      .from('stars_purchases')
+      .insert(uniqueRows);
+
+    if (error) {
+      setStatus('Ошибка импорта');
+      alert('Ошибка импорта: ' + error.message);
+      return;
+    }
+
+    await loadEntries();
+    alert(
+      `Импортировано записей: ${uniqueRows.length}` +
+      (skippedDuplicates ? `\nПропущено дублей: ${skippedDuplicates}` : '')
+    );
+  } finally {
+    isImporting = false;
+    $('importBtn').disabled = false;
+  }
+}
+
+function makeCell(text, className = '') {
+  const td = document.createElement('td');
+  if (className) td.className = className;
+  td.textContent = text;
+  return td;
+}
+
+function render() {
+  const totalStars = entries.reduce((sum, e) => sum + e.stars, 0);
+  const totalTon = entries.reduce((sum, e) => sum + e.ton_spent, 0);
+  const totalSpent = entries.reduce((sum, e) => sum + e.rub_spent, 0);
+  const totalReceived = entries.reduce((sum, e) => sum + e.rub_received, 0);
+  const totalProfit = totalReceived - totalSpent;
+
+  $('sStars').textContent = number(totalStars, 0) + ' ⭐';
+  $('sTon').textContent = number(totalTon, 6) + ' TON';
+  $('sSpent').textContent = money(totalSpent);
+  $('sReceived').textContent = money(totalReceived);
+  $('sProfit').textContent = money(totalProfit);
+  $('sProfit').style.color = totalProfit >= 0 ? 'var(--green)' : 'var(--red)';
+
+  const query = $('search').value.trim().toLowerCase();
+  const filtered = entries.filter(e => e.name.toLowerCase().includes(query));
+
+  $('count').textContent = 'Всего записей: ' + entries.length;
+  $('empty').style.display = filtered.length ? 'none' : 'block';
+
+  const tbody = $('rows');
+  tbody.textContent = '';
+
+  for (const e of filtered) {
+    const tr = document.createElement('tr');
+    const p = profit(e);
+
+    const nameTd = document.createElement('td');
+    const nameDiv = document.createElement('div');
+    nameDiv.className = 'name';
+    nameDiv.textContent = e.name;
+    const dateDiv = document.createElement('div');
+    dateDiv.className = 'subline';
+    dateDiv.textContent = safeDate(e.created_at);
+    nameTd.append(nameDiv, dateDiv);
+
+    const profitTd = document.createElement('td');
+    const profitStrong = document.createElement('b');
+    profitStrong.textContent = money(p);
+    profitTd.style.color = p >= 0 ? 'var(--green)' : 'var(--red)';
+    profitTd.appendChild(profitStrong);
+
+    const rateTd = document.createElement('td');
+    if (e.ton_rate > 0) {
+      rateTd.textContent = number(e.ton_rate, 2) + ' ₽';
+    } else {
+      const span = document.createElement('span');
+      span.className = 'rate-missing';
+      span.textContent = 'Не указан (0 ₽)';
+      rateTd.appendChild(span);
+    }
+
+    const actionsTd = document.createElement('td');
+    const actionsDiv = document.createElement('div');
+    actionsDiv.className = 'actions';
+
+    if (isValidRecordId(e.id)) {
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'secondary small';
+      editBtn.textContent = 'Изменить';
+      editBtn.addEventListener('click', () => openEdit(e.id));
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'danger small';
+      delBtn.textContent = 'Удалить';
+      delBtn.addEventListener('click', () => handleDelete(e.id));
+
+      actionsDiv.append(editBtn, delBtn);
+    }
+    actionsTd.appendChild(actionsDiv);
+
+    tr.append(
+      nameTd,
+      makeCell(number(e.stars, 0) + ' ⭐'),
+      makeCell(number(e.ton_spent, 6) + ' TON'),
+      makeCell(money(e.rub_spent)),
+      makeCell(money(e.rub_received)),
+      profitTd,
+      rateTd,
+      actionsTd
+    );
+
+    tbody.appendChild(tr);
+  }
+}
+
+function openEdit(id) {
+  const e = entries.find(item => String(item.id) === String(id));
+  if (!e) return;
+
+  $('editId').value = e.id;
+  $('editPerson').value = e.name;
+  $('editStars').value = e.stars;
+  $('editTon').value = e.ton_spent;
+  $('editRub').value = e.rub_spent;
+  $('editReceived').value = e.rub_received;
+  $('editRate').value = e.ton_rate;
+  $('editDate').value = safeDate(e.created_at);
+
+  $('modalBack').classList.add('show');
+}
+
+function closeEdit() {
+  $('modalBack').classList.remove('show');
+}
+
+async function handleDelete(id) {
+  if (!confirm('Удалить эту запись без возможности восстановления?')) {
+    return;
+  }
+
+  try {
+    await deleteEntry(id);
+  } catch (error) {
+    alert('Не удалось удалить запись: ' + error.message);
+  }
+}
+
+$('fragmentOpenLink').addEventListener('click', () => {
+  const username = $('buyUsername').value.trim().replace(/^@+/, '');
+  const stars = $('buyStars').value.trim();
+  const url = new URL('https://fragment.com/stars/buy');
+  if (username) url.searchParams.set('ff_username', username);
+  if (stars) url.searchParams.set('ff_stars', stars);
+  $('fragmentOpenLink').href = url.toString();
+});
+$('prepareBuyBtn').addEventListener('click', () => {
+  const username = $('buyUsername').value.trim().replace(/^@+/, '');
+  const stars = Number($('buyStars').value);
+
+  if (!username) {
+    alert('Укажи Telegram username.');
+    $('buyUsername').focus();
+    return;
+  }
+  if (!Number.isSafeInteger(stars) || stars < 1) {
+    alert('Укажи корректное количество Stars.');
+    $('buyStars').focus();
+    return;
+  }
+
+  $('person').value = '@' + username;
+  $('stars').value = String(stars);
+  $('received').value = '0';
+  if (!$('purchaseDate').value) $('purchaseDate').value = today();
+  $('addForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  $('ton').focus({ preventScroll: true });
+});
+
+$('loginBtn').addEventListener('click', login);
+$('signupBtn').addEventListener('click', register);
+$('logoutBtn').addEventListener('click', logout);
+
+$('addForm').addEventListener('submit', async event => {
+  event.preventDefault();
+
+  const row = {
+    name: $('person').value.trim(),
+    stars: Number($('stars').value),
+    ton_spent: Number($('ton').value),
+    rub_spent: Number($('rub').value),
+    rub_received: Number($('received').value),
+    ton_rate: Number($('tonRate').value),
+    created_at: $('purchaseDate').value
+  };
+
+  if (!row.name || !row.created_at) {
+    alert('Заполни имя и дату закупки.');
+    return;
+  }
+
+  $('addSubmitBtn').disabled = true;
+  try {
+    await addEntry(row);
+    $('addForm').reset();
+    $('tonRate').value = '58';
+    $('received').value = '0';
+    $('purchaseDate').value = today();
+  } catch (error) {
+    alert('Не удалось добавить запись: ' + error.message);
+  } finally {
+    $('addSubmitBtn').disabled = false;
+  }
+});
+
+$('editForm').addEventListener('submit', async event => {
+  event.preventDefault();
+
+  const id = $('editId').value;
+  const row = {
+    name: $('editPerson').value.trim(),
+    stars: Number($('editStars').value),
+    ton_spent: Number($('editTon').value),
+    rub_spent: Number($('editRub').value),
+    rub_received: Number($('editReceived').value),
+    ton_rate: Number($('editRate').value),
+    created_at: $('editDate').value
+  };
+
+  if (!row.name || !row.created_at) {
+    alert('Заполни имя и дату закупки.');
+    return;
+  }
+
+  $('saveEditBtn').disabled = true;
+  try {
+    await updateEntry(id, row);
+    closeEdit();
+  } catch (error) {
+    alert('Не удалось сохранить изменения: ' + error.message);
+  } finally {
+    $('saveEditBtn').disabled = false;
+  }
+});
+
+$('cancelEdit').addEventListener('click', closeEdit);
+
+$('modalBack').addEventListener('click', event => {
+  if (event.target === $('modalBack')) closeEdit();
+});
+
+$('search').addEventListener('input', render);
+$('exportBtn').addEventListener('click', exportJSON);
+
+$('importBtn').addEventListener('click', () => {
+  $('importFile').click();
+});
+
+$('importFile').addEventListener('change', async event => {
+  const file = event.target.files[0];
+  try {
+    await importJSON(file);
+  } catch (error) {
+    alert('Ошибка импорта: ' + error.message);
+  } finally {
+    event.target.value = '';
+  }
+});
+
+$('purchaseDate').value = today();
+
+db.auth.onAuthStateChange((event, session) => {
+  if (event === 'SIGNED_OUT') {
+    currentUser = null;
+    entries = [];
+    showAuth();
+  }
+});
+
+startApp();
+</script>
+</body>
+</html>
