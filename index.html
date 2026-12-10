@@ -591,8 +591,7 @@ async function register() {
 
     if (data.session) {
       setNotice('Аккаунт создан. Выполняем вход…');
-      await initTonConnect();
-startApp();
+      await startApp();
     } else {
       setNotice('Аккаунт создан. Проверь почту и подтверди регистрацию.');
     }
@@ -1048,6 +1047,7 @@ db.auth.onAuthStateChange((event, session) => {
   }
 });
 
+initTonConnect();
 startApp();
 </script>
 </body>
