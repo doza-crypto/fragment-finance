@@ -227,7 +227,7 @@ header{align-items:flex-start}
   <div class="hint" id="walletTxStatus">Подключи кошелёк, чтобы загрузить последние операции.</div>
   <div style="overflow-x:auto;margin-top:10px">
     <table id="walletTxTable" class="hidden" style="width:100%;min-width:620px">
-      <thead><tr><th>Дата</th><th>Тип</th><th>Сумма TON</th><th>Контрагент</th><th>Транзакция</th></tr></thead>
+      <thead><tr><th>Дата</th><th>Тип</th><th>Сумма TON</th><th>Контрагент</th><th>Комментарий / Stars</th><th>Транзакция</th></tr></thead>
       <tbody id="walletTxBody"></tbody>
     </table>
   </div>
@@ -346,6 +346,15 @@ async function loadWalletTransactions() {
       return Number.isFinite(n) ? (n / 1e9).toFixed(4) : '0.0000';
     };
     const shortAddress = value => value ? String(value).slice(0, 8) + '…' + String(value).slice(-6) : '—';
+    const getMessageComment = msg => {
+      const decoded = msg?.message_content?.decoded || msg?.decoded || {};
+      if (typeof decoded === 'string') return decoded;
+      return decoded.text || decoded.comment || decoded.value || decoded.message || '';
+    };
+    const extractStars = comment => {
+      const match = String(comment || '').match(/(?:⭐\\s*)?(\\d[\\d\\s,]*)\\s*(?:⭐|stars?\\b)/i);
+      return match ? Number(match[1].replace(/[\\s,]/g, '')) : null;
+    };
     for (const tx of transactions) {
       const incoming = tx.in_msg || {};
       const outgoing = Array.isArray(tx.out_msgs) ? tx.out_msgs : [];
@@ -362,7 +371,15 @@ async function loadWalletTransactions() {
       const type = document.createElement('td');
       const amountCell = document.createElement('td');
       const party = document.createElement('td');
+      const commentCell = document.createElement('td');
       const linkCell = document.createElement('td');
+      const messages = [incoming, ...outgoing];
+      const comment = messages.map(getMessageComment).find(value => value && String(value).trim()) || '';
+      const stars = extractStars(comment);
+      commentCell.textContent = comment
+        ? (stars ? '⭐ ' + stars.toLocaleString('ru-RU') + ' Stars · ' : '') + String(comment)
+        : '—';
+      commentCell.title = comment || '';
       const timestamp = Number(tx.now || tx.utime || 0);
       date.textContent = timestamp ? new Date(timestamp * 1000).toLocaleString('ru-RU') : '—';
       type.textContent = isOutgoing ? 'Исходящая' : (incoming.source ? 'Входящая' : 'Другая');
@@ -377,7 +394,7 @@ async function loadWalletTransactions() {
         link.textContent = 'Открыть ↗';
         linkCell.appendChild(link);
       } else linkCell.textContent = '—';
-      tr.append(date, type, amountCell, party, linkCell);
+      tr.append(date, type, amountCell, party, commentCell, linkCell);
       body.appendChild(tr);
     }
     table.classList.remove('hidden');
