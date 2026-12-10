@@ -210,6 +210,18 @@ header{align-items:flex-start}
 <div class="hint">После завершения покупки нажми на Fragment кнопку «Покупка завершена — вернуть в учёт». Username и количество Stars перенесутся в форму автоматически. Проверь их, внеси фактически потраченные TON и ₽, затем сам нажми «Добавить». Приложение не подтверждает оплату и не создаёт запись автоматически.</div>
 </section>
 
+<section class="panel" id="walletPanel">
+<div class="panel-head">
+<h2>TON-кошелёк</h2>
+<span class="status">Только просмотр</span>
+</div>
+<div id="ton-connect"></div>
+<div class="hint" id="walletStatus" style="margin-top:10px">Кошелёк не подключён.</div>
+<div class="hint" id="walletAddress" style="overflow-wrap:anywhere;display:none"></div>
+<button type="button" class="secondary small hidden" id="walletDisconnect" style="margin-top:10px">Отключить кошелёк</button>
+<div class="hint">Подключение передаёт приложению публичный адрес. Приложение не запрашивает подпись сообщений и не отправляет транзакции. Seed-фраза и приватный ключ не нужны.</div>
+</section>
+
 <section class="panel">
 <div class="panel-head">
 <h2>Новая закупка</h2>
@@ -278,12 +290,60 @@ header{align-items:flex-start}
 </div>
 </div>
 
+<script src="https://unpkg.com/@tonconnect/ui@3.0.0/dist/tonconnect-ui.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const SUPABASE_URL = 'https://boifobtkkxdwugvejujs.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_7lZ08f2wKMTZ3fRrkNfJiw_6qjWD_tf';
 
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let tonConnectUI = null;
+
+function initTonConnect() {
+  const status = $('walletStatus');
+  const address = $('walletAddress');
+  const disconnect = $('walletDisconnect');
+
+  if (!window.TON_CONNECT_UI?.TonConnectUI) {
+    status.textContent = 'Не удалось загрузить модуль подключения TON Connect. Обнови страницу позже.';
+    return;
+  }
+
+  try {
+    tonConnectUI = new window.TON_CONNECT_UI.TonConnectUI({
+      manifestUrl: 'https://doza-crypto.github.io/fragment-finance/tonconnect-manifest.json',
+      buttonRootId: 'ton-connect'
+    });
+
+    tonConnectUI.onStatusChange(wallet => {
+      if (!wallet) {
+        status.textContent = 'Кошелёк не подключён.';
+        address.textContent = '';
+        address.style.display = 'none';
+        disconnect.classList.add('hidden');
+        return;
+      }
+
+      const rawAddress = wallet.account.address;
+      status.textContent = 'Кошелёк подключён. Сеть: ' +
+        (wallet.account.chain === '-239' ? 'TON Mainnet' : wallet.account.chain);
+      address.textContent = 'Публичный адрес: ' + rawAddress;
+      address.style.display = 'block';
+      disconnect.classList.remove('hidden');
+    });
+
+    disconnect.addEventListener('click', async () => {
+      try {
+        await tonConnectUI.disconnect();
+      } catch (error) {
+        alert('Не удалось отключить кошелёк: ' + error.message);
+      }
+    });
+  } catch (error) {
+    status.textContent = 'Ошибка инициализации TON Connect: ' + error.message;
+  }
+}
 
 let entries = [];
 let currentUser = null;
@@ -531,7 +591,8 @@ async function register() {
 
     if (data.session) {
       setNotice('Аккаунт создан. Выполняем вход…');
-      await startApp();
+      await initTonConnect();
+startApp();
     } else {
       setNotice('Аккаунт создан. Проверь почту и подтверди регистрацию.');
     }
