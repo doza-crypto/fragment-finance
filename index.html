@@ -313,6 +313,7 @@ header{align-items:flex-start}
 <script src="https://unpkg.com/@tonconnect/ui@3.0.0/dist/tonconnect-ui.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+const $ = id => document.getElementById(id);
 const SUPABASE_URL = 'https://boifobtkkxdwugvejujs.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_7lZ08f2wKMTZ3fRrkNfJiw_6qjWD_tf';
 
@@ -1271,6 +1272,53 @@ db.auth.onAuthStateChange((event, session) => {
     showAuth();
   }
 });
+
+
+function initTonConnect() {
+  const walletStatus = $('walletStatus');
+  const walletAddress = $('walletAddress');
+  const disconnectButton = $('walletDisconnect');
+  const refreshButton = $('walletTxRefresh');
+
+  if (!window.TON_CONNECT_UI || !window.TON_CONNECT_UI.TonConnectUI) {
+    walletStatus.textContent = 'Модуль подключения кошелька не загрузился. Учёт Stars продолжает работать.';
+    return;
+  }
+
+  try {
+    tonConnectUI = new window.TON_CONNECT_UI.TonConnectUI({
+      manifestUrl: 'https://doza-crypto.github.io/fragment-finance/tonconnect-manifest.json',
+      buttonRootId: 'ton-connect'
+    });
+
+    tonConnectUI.onStatusChange(wallet => {
+      activeWalletAddress = wallet?.account?.address || null;
+      if (activeWalletAddress) {
+        walletStatus.textContent = 'Gram Wallet подключён · режим только просмотра.';
+        walletAddress.textContent = 'Адрес: ' + activeWalletAddress;
+        walletAddress.style.display = 'block';
+        disconnectButton.classList.remove('hidden');
+        refreshButton.classList.remove('hidden');
+        loadWalletTransactions();
+      } else {
+        walletStatus.textContent = 'Кошелёк не подключён.';
+        walletAddress.textContent = '';
+        walletAddress.style.display = 'none';
+        disconnectButton.classList.add('hidden');
+        refreshButton.classList.add('hidden');
+        $('walletTxTable').classList.add('hidden');
+        $('walletTxStatus').textContent = 'Подключи кошелёк, чтобы загрузить последние операции.';
+      }
+    });
+    disconnectButton.addEventListener('click', async () => {
+      try { await tonConnectUI.disconnect(); }
+      catch (error) { walletStatus.textContent = 'Не удалось отключить кошелёк: ' + error.message; }
+    });
+    refreshButton.addEventListener('click', loadWalletTransactions);
+  } catch (error) {
+    walletStatus.textContent = 'Ошибка подключения кошелька: ' + error.message;
+  }
+}
 
 initTonConnect();
 startApp();
