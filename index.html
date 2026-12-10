@@ -346,16 +346,26 @@ async function loadWalletTransactions() {
       return Number.isFinite(n) ? (n / 1e9).toFixed(4) : '0.0000';
     };
     const shortAddress = value => value ? String(value).slice(0, 8) + '…' + String(value).slice(-6) : '—';
-    const getMessageComment = msg => {
-      const decoded = msg?.message_content?.decoded || msg?.decoded || {};
-      if (typeof decoded === 'string') return decoded;
-      return decoded.text || decoded.comment || decoded.value || decoded.message || '';
+    const getMessageComments = msg => {
+      const decoded = msg?.message_content?.decoded ?? msg?.decoded ?? null;
+      const values = [];
+      const collect = value => {
+        if (typeof value === 'string') { values.push(value); return; }
+        if (Array.isArray(value)) { value.forEach(collect); return; }
+        if (value && typeof value === 'object') Object.values(value).forEach(collect);
+      };
+      collect(decoded);
+      return values;
     };
-    const extractStars = comment => {
-      const value = String(comment || '').trim();
-      const match = value.match(/(?:⭐\s*)?(\d[\d\s,]*)\s*(?:⭐|stars?\b)/i);
-      if (match) return Number(match[1].replace(/[\s,]/g, ''));
-      if (/^\d{1,7}$/.test(value)) return Number(value);
+    const extractStars = comments => {
+      for (const raw of comments) {
+        const value = String(raw || '').trim();
+        const match = value.match(/(\d[\d, ]*)\s+Telegram\s+Stars\b/i) || value.match(/(?:⭐\s*)?(\d[\d\s,]*)\s*(?:⭐|stars?\b)/i);
+        if (match) {
+          const count = Number(match[1].replace(/[\s,]/g, ''));
+          if (Number.isSafeInteger(count) && count > 0) return { count, comment: value };
+        }
+      }
       return null;
     };
     let matchedTransactions = 0;
@@ -363,9 +373,11 @@ async function loadWalletTransactions() {
       const incoming = tx.in_msg || {};
       const outgoing = Array.isArray(tx.out_msgs) ? tx.out_msgs : [];
       const messages = [incoming, ...outgoing];
-      const comment = messages.map(getMessageComment).find(value => value && String(value).trim()) || '';
-      const stars = extractStars(comment);
-      if (!Number.isInteger(stars) || stars <= 0) continue;
+      const decodedComments = messages.flatMap(getMessageComments);
+      const starsMatch = extractStars(decodedComments);
+      if (!starsMatch) continue;
+      const stars = starsMatch.count;
+      const comment = starsMatch.comment;
       const outgoingNano = outgoing.reduce((sum, msg) => sum + Number(msg.value || 0), 0);
       const incomingNano = Number(incoming.value || 0);
       const isOutgoing = outgoingNano > 0;
