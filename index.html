@@ -592,6 +592,22 @@ function profit(entry) {
   return Number(entry.rub_received || 0) - Number(entry.rub_spent || 0);
 }
 
+function number(value, digits = 2) {
+  const n = Number(value || 0);
+  return (Number.isFinite(n) ? n : 0).toLocaleString('ru-RU', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: digits
+  });
+}
+
+function money(value) {
+  const n = Number(value || 0);
+  return (Number.isFinite(n) ? n : 0).toLocaleString('ru-RU', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  }) + ' ₽';
+}
+
 function entryFingerprint(item) {
   return [
     safeDate(item.created_at),
