@@ -327,11 +327,11 @@ async function loadWalletTransactions() {
     return;
   }
   button.disabled = true;
-  status.textContent = 'Загружаю последние операции из TON Mainnet…';
+  status.textContent = 'Загружаю операции и расшифровываю комментарии…';
   body.replaceChildren();
   try {
     const endpoint = 'https://toncenter.com/api/v3/transactions?account=' +
-      encodeURIComponent(activeWalletAddress) + '&limit=50&sort=desc';
+      encodeURIComponent(activeWalletAddress) + '&limit=100&sort=desc';
     const response = await fetch(endpoint, { headers: { Accept: 'application/json' } });
     if (!response.ok) throw new Error('TON Center ответил: HTTP ' + response.status);
     const data = await response.json();
@@ -341,49 +341,105 @@ async function loadWalletTransactions() {
       table.classList.add('hidden');
       return;
     }
-    const nanoToTon = value => {
-      const n = Number(value || 0);
-      return Number.isFinite(n) ? (n / 1e9).toFixed(4) : '0.0000';
-    };
-    const shortAddress = value => value ? String(value).slice(0, 8) + '…' + String(value).slice(-6) : '—';
-    const getMessageComments = msg => {
-      const decoded = msg?.message_content?.decoded ?? msg?.decoded ?? null;
-      const values = [];
-      const collect = value => {
-        if (typeof value === 'string') { values.push(value); return; }
-        if (Array.isArray(value)) { value.forEach(collect); return; }
-        if (value && typeof value === 'object') Object.values(value).forEach(collect);
+
+    const collectStrings = value => {
+      const result = [];
+      const visit = (item, seen = new WeakSet()) => {
+        if (typeof item === 'string') {
+          result.push(item);
+          return;
+        }
+        if (!item || typeof item !== 'object' || seen.has(item)) return;
+        seen.add(item);
+        if (Array.isArray(item)) item.forEach(child => visit(child, seen));
+        else Object.values(item).forEach(child => visit(child, seen));
       };
-      collect(decoded);
-      return values;
+      visit(value);
+      return result;
     };
+
+    const messages = [];
+    for (const tx of transactions) {
+      if (tx.in_msg) messages.push(tx.in_msg);
+      if (Array.isArray(tx.out_msgs)) messages.push(...tx.out_msgs);
+    }
+
+    // TON Center иногда возвращает decoded=null. В таком случае отдельно
+    // отправляем BOC-тела в официальный декодер TON Center.
+    const decodeTargets = messages.filter(msg =>
+      typeof msg?.message_content?.body === 'string' &&
+      msg.message_content.body.length > 0
+    );
+    let decodedBodies = [];
+    if (decodeTargets.length) {
+      try {
+        const decodeResponse = await fetch('https://toncenter.com/api/v3/decode', {
+          method: 'POST',
+          headers: {
+            Accept: 'application/json',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            bodies: decodeTargets.slice(0, 1000).map(msg => msg.message_content.body)
+          })
+        });
+        if (decodeResponse.ok) {
+          const decodedData = await decodeResponse.json();
+          decodedBodies = Array.isArray(decodedData.bodies) ? decodedData.bodies : [];
+        }
+      } catch (decodeError) {
+        console.warn('TON Center body decoder unavailable:', decodeError);
+      }
+    }
+
+    const decodedByMessage = new Map();
+    decodeTargets.slice(0, 1000).forEach((msg, index) => {
+      if (decodedBodies[index] != null) decodedByMessage.set(msg, decodedBodies[index]);
+    });
+
+    const getMessageTexts = msg => {
+      const decoded = msg?.message_content?.decoded ?? msg?.decoded ?? null;
+      const decodedByBody = decodedByMessage.get(msg);
+      return [
+        ...collectStrings(decoded),
+        ...collectStrings(decodedByBody),
+        ...(typeof msg?.message === 'string' ? [msg.message] : [])
+      ];
+    };
+
     const extractStars = comments => {
       for (const raw of comments) {
         const value = String(raw || '').trim();
-        const match = value.match(/(\d[\d, ]*)\s+Telegram\s+Stars\b/i) || value.match(/(?:⭐\s*)?(\d[\d\s,]*)\s*(?:⭐|stars?\b)/i);
+        const match = value.match(/(\d[\d, ]*)\s+Telegram\s+Stars\b/i) ||
+          value.match(/(?:⭐\s*)?(\d[\d\s,]*)\s*(?:⭐|stars?\b)/i);
         if (match) {
           const count = Number(match[1].replace(/[\s,]/g, ''));
-          if (Number.isSafeInteger(count) && count > 0) return { count, comment: value };
+          if (Number.isSafeInteger(count) && count > 0) {
+            return { count, comment: value };
+          }
         }
       }
       return null;
     };
+
     let matchedTransactions = 0;
     for (const tx of transactions) {
       const incoming = tx.in_msg || {};
       const outgoing = Array.isArray(tx.out_msgs) ? tx.out_msgs : [];
-      const messages = [incoming, ...outgoing];
-      const decodedComments = messages.flatMap(getMessageComments);
-      const starsMatch = extractStars(decodedComments);
+
+      // Для закупок учитываем комментарии исходящих платежей из кошелька.
+      let starsMatch = null;
+      for (const msg of outgoing) {
+        starsMatch = extractStars(getMessageTexts(msg));
+        if (starsMatch) break;
+      }
       if (!starsMatch) continue;
+
       const stars = starsMatch.count;
-      const comment = starsMatch.comment;
       const outgoingNano = outgoing.reduce((sum, msg) => sum + Number(msg.value || 0), 0);
-      const incomingNano = Number(incoming.value || 0);
-      const isOutgoing = outgoingNano > 0;
       const feeNano = Number(tx.total_fees || 0);
-      const amount = isOutgoing ? outgoingNano + feeNano : incomingNano;
-      const counterparty = isOutgoing ? (outgoing.find(msg => msg.destination)?.destination || '—') : (incoming.source || '—');
+      const amount = outgoingNano + feeNano;
+      const counterparty = outgoing.find(msg => msg.destination)?.destination || '—';
       const tr = document.createElement('tr');
       const date = document.createElement('td');
       const type = document.createElement('td');
@@ -391,13 +447,17 @@ async function loadWalletTransactions() {
       const party = document.createElement('td');
       const commentCell = document.createElement('td');
       const linkCell = document.createElement('td');
+
       commentCell.textContent = '⭐ ' + stars.toLocaleString('ru-RU') + ' Stars';
-      commentCell.title = String(comment || stars + ' Stars');
+      commentCell.title = starsMatch.comment || (stars + ' Telegram Stars');
       const timestamp = Number(tx.now || tx.utime || 0);
       date.textContent = timestamp ? new Date(timestamp * 1000).toLocaleString('ru-RU') : '—';
-      type.textContent = isOutgoing ? 'Исходящая' : (incoming.source ? 'Входящая' : 'Другая');
-      amountCell.textContent = (isOutgoing ? '−' : '+') + nanoToTon(amount) + ' TON';
-      party.textContent = shortAddress(counterparty);
+      type.textContent = 'Исходящая';
+      amountCell.textContent = '−' + (Number.isFinite(amount) ? (amount / 1e9).toFixed(4) : '0.0000') + ' TON';
+      party.textContent = counterparty
+        ? String(counterparty).slice(0, 8) + '…' + String(counterparty).slice(-6)
+        : '—';
+
       const hash = tx.hash || '';
       if (hash) {
         const link = document.createElement('a');
@@ -406,17 +466,22 @@ async function loadWalletTransactions() {
         link.rel = 'noopener noreferrer';
         link.textContent = 'Открыть ↗';
         linkCell.appendChild(link);
-      } else linkCell.textContent = '—';
+      } else {
+        linkCell.textContent = '—';
+      }
+
       tr.append(date, type, amountCell, party, commentCell, linkCell);
       body.appendChild(tr);
       matchedTransactions++;
     }
+
     if (matchedTransactions) {
       table.classList.remove('hidden');
-      status.textContent = 'Найдено операций с количеством Stars: ' + matchedTransactions + '. Остальные транзакции скрыты.';
+      status.textContent = 'Найдено исходящих операций с количеством Stars: ' +
+        matchedTransactions + '. Остальные транзакции скрыты.';
     } else {
       table.classList.add('hidden');
-      status.textContent = 'В последних 50 операциях не найдено комментариев с количеством Stars. Нажми «Обновить» позже или проверь более старые операции.';
+      status.textContent = 'В последних 100 операциях не найдено исходящих комментариев с количеством Stars. Если покупка старше — обновим поиск по более ранним операциям.';
     }
   } catch (error) {
     status.textContent = 'Не удалось загрузить историю: ' + error.message +
@@ -425,80 +490,6 @@ async function loadWalletTransactions() {
   } finally {
     button.disabled = false;
   }
-}
-
-
-function initTonConnect() {
-  const status = $('walletStatus');
-  const address = $('walletAddress');
-  const disconnect = $('walletDisconnect');
-
-  if (!window.TON_CONNECT_UI?.TonConnectUI) {
-    status.textContent = 'Не удалось загрузить модуль подключения TON Connect. Обнови страницу позже.';
-    return;
-  }
-
-  try {
-    tonConnectUI = new window.TON_CONNECT_UI.TonConnectUI({
-      manifestUrl: 'https://doza-crypto.github.io/fragment-finance/tonconnect-manifest.json',
-      buttonRootId: 'ton-connect'
-    });
-
-    tonConnectUI.onStatusChange(wallet => {
-      if (!wallet) {
-        status.textContent = 'Кошелёк не подключён.';
-        activeWalletAddress = null;
-        $('walletTxRefresh').classList.add('hidden');
-        $('walletTxStatus').textContent = 'Подключи кошелёк, чтобы загрузить последние операции.';
-        $('walletTxTable').classList.add('hidden');
-        address.textContent = '';
-        address.style.display = 'none';
-        disconnect.classList.add('hidden');
-        return;
-      }
-
-      const rawAddress = wallet.account.address;
-      activeWalletAddress = rawAddress;
-      $('walletTxRefresh').classList.remove('hidden');
-      $('walletTxRefresh').onclick = loadWalletTransactions;
-      loadWalletTransactions();
-      status.textContent = 'Кошелёк подключён. Сеть: ' +
-        (wallet.account.chain === '-239' ? 'TON Mainnet' : wallet.account.chain);
-      address.textContent = 'Публичный адрес: ' + rawAddress;
-      address.style.display = 'block';
-      disconnect.classList.remove('hidden');
-    });
-
-    disconnect.addEventListener('click', async () => {
-      try {
-        await tonConnectUI.disconnect();
-      } catch (error) {
-        alert('Не удалось отключить кошелёк: ' + error.message);
-      }
-    });
-  } catch (error) {
-    status.textContent = 'Ошибка инициализации TON Connect: ' + error.message;
-  }
-}
-
-let entries = [];
-let currentUser = null;
-let realtimeChannel = null;
-let isImporting = false;
-
-const $ = id => document.getElementById(id);
-
-function money(value) {
-  return (Number(value) || 0).toLocaleString('ru-RU', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
-  }) + ' ₽';
-}
-
-function number(value, digits = 2) {
-  return (Number(value) || 0).toLocaleString('ru-RU', {
-    maximumFractionDigits: digits
-  });
 }
 
 function today() {
