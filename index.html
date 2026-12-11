@@ -1243,9 +1243,44 @@ function handleFragmentReturn() {
   cleanUrl.searchParams.delete('ff_stars');
   history.replaceState(history.state, '', cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
 
-  alert('Количество Stars перенесено, курс TON обновляется. Добавь имя вручную, внеси фактические TON и расходы в ₽, затем нажми «Добавить». Это не проверка оплаты.');
-  $('addForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
-  $('person').focus({ preventScroll: true });
+  // Compact confirmation popup after returning from Fragment.
+  const oldPopup = document.getElementById('ff-return-popup');
+  if (oldPopup) oldPopup.remove();
+
+  const popup = document.createElement('div');
+  popup.id = 'ff-return-popup';
+  popup.style.cssText = 'position:fixed;z-index:99999;right:16px;bottom:16px;width:min(310px,calc(100vw - 32px));box-sizing:border-box;padding:15px;border-radius:14px;background:#303840;color:#f5f7f9;border:1px solid rgba(0,49,83,.9);box-shadow:0 12px 38px rgba(0,0,0,.32);font:13px/1.45 Arial,sans-serif';
+
+  const heading = document.createElement('div');
+  heading.textContent = 'Покупка с Fragment готова';
+  heading.style.cssText = 'font-size:14px;font-weight:700;margin-bottom:8px';
+
+  const details = document.createElement('div');
+  details.textContent = '@' + username + ' · ' + stars.toLocaleString('ru-RU') + ' ⭐';
+  details.style.cssText = 'color:#c5d5e0;margin-bottom:7px';
+
+  const note = document.createElement('div');
+  note.textContent = 'Данные перенесены в форму. Добавь расходы и проверь оплату — она не подтверждается автоматически.';
+  note.style.cssText = 'color:#b8c0c8;font-size:12px;margin-bottom:11px';
+
+  const go = document.createElement('button');
+  go.type = 'button';
+  go.textContent = 'Перейти к добавлению';
+  go.style.cssText = 'width:100%;padding:9px 10px;border:0;border-radius:9px;background:#003153;color:#fff;font-weight:700;font-size:12px;cursor:pointer';
+  go.addEventListener('click', () => {
+    popup.remove();
+    $('addForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    $('person').focus({ preventScroll: true });
+  });
+
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.textContent = 'Закрыть';
+  close.style.cssText = 'display:block;margin:7px auto 0;padding:3px 10px;border:0;background:transparent;color:#aebdca;font-size:11px;cursor:pointer';
+  close.addEventListener('click', () => popup.remove());
+
+  popup.append(heading, details, note, go, close);
+  document.body.appendChild(popup);
 }
 
 $('prepareBuyBtn').addEventListener('click', () => {
