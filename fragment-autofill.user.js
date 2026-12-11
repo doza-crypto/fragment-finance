@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         FRAGMENT // FINANCE — Stars autofill
 // @namespace    https://fragment.com/
-// @version      1.2.0
+// @version      1.2.1
 // @description  Fills Fragment Stars fields and provides a manual return-to-accounting action. Never submits or pays.
 // @match        https://fragment.com/*
 // @run-at       document-idle
@@ -51,7 +51,7 @@
     if (!box) {
       box = document.createElement('div');
       box.id = 'ff-autofill-notice';
-      box.style.cssText = 'position:fixed;z-index:2147483647;left:12px;right:12px;bottom:14px;padding:12px 15px;border-radius:12px;background:#102448;color:#fff;border:1px solid #69e4ff;font:14px/1.4 Arial,sans-serif;box-shadow:0 5px 25px #0008';
+      box.style.cssText = 'position:fixed;z-index:2147483647;left:auto;right:12px;bottom:12px;width:min(270px,calc(100vw - 24px));box-sizing:border-box;padding:9px 11px;border-radius:11px;background:#102448;color:#fff;border:1px solid #416b91;font:12px/1.35 Arial,sans-serif;box-shadow:0 4px 16px #0006';
       document.body.appendChild(box);
     }
     box.textContent = message;
@@ -70,19 +70,19 @@
     if (!box) {
       box = document.createElement('div');
       box.id = 'ff-autofill-notice';
-      box.style.cssText = 'position:fixed;z-index:2147483647;left:12px;right:12px;bottom:14px;padding:14px;border-radius:14px;background:#102448;color:#fff;border:1px solid #69e4ff;font:14px/1.45 Arial,sans-serif;box-shadow:0 5px 25px #0008';
+      box.style.cssText = 'position:fixed;z-index:2147483647;left:auto;right:12px;bottom:12px;width:min(270px,calc(100vw - 24px));box-sizing:border-box;padding:10px 11px;border-radius:12px;background:#102448;color:#fff;border:1px solid #416b91;font:12px/1.35 Arial,sans-serif;box-shadow:0 4px 16px #0006';
       document.body.appendChild(box);
     }
     box.replaceChildren();
 
     const message = document.createElement('div');
-    message.textContent = 'FRAGMENT // FINANCE: данные подставлены. После того как покупка действительно завершена, нажми кнопку ниже. Это ручное подтверждение — скрипт не проверяет оплату.';
-    message.style.marginBottom = '10px';
+    message.textContent = 'Данные подставлены. После оплаты вернись в учёт. Оплата автоматически не проверяется.';
+    message.style.marginBottom = '7px';
 
     const button = document.createElement('button');
     button.type = 'button';
-    button.textContent = 'Покупка завершена — вернуть в учёт';
-    button.style.cssText = 'width:100%;padding:12px;border:0;border-radius:10px;background:linear-gradient(110deg,#76e8ff,#8ca8ff);color:#061323;font-weight:700;font-size:14px;cursor:pointer';
+    button.textContent = 'Вернуться в учёт';
+    button.style.cssText = 'width:100%;padding:8px 9px;border:0;border-radius:8px;background:linear-gradient(110deg,#76e8ff,#8ca8ff);color:#061323;font-weight:700;font-size:12px;cursor:pointer';
     button.addEventListener('click', () => {
       const url = new URL('https://doza-crypto.github.io/fragment-finance/');
       url.searchParams.set('ff_complete', '1');
@@ -94,7 +94,7 @@
     const close = document.createElement('button');
     close.type = 'button';
     close.textContent = 'Закрыть';
-    close.style.cssText = 'display:block;margin:8px auto 0;padding:5px 12px;border:0;background:transparent;color:#b9c9e8;font-size:12px;cursor:pointer';
+    close.style.cssText = 'display:block;margin:4px auto 0;padding:3px 9px;border:0;background:transparent;color:#b9c9e8;font-size:11px;cursor:pointer';
     close.addEventListener('click', () => box.remove());
 
     box.append(message, button, close);
