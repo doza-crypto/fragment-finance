@@ -147,7 +147,75 @@ header{align-items:flex-start}
 }
 
 
-/* LUXURY // GRAPHITE + DEEP BLUE */
+/* LUXURY // MIDNIGHT NAVY */
+:root{
+ --bg:#07182b;--panel:#102943;--line:rgba(132,177,210,.20);
+ --cyan:#7fb7dc;--muted:#a0b4c6;--text:#edf5fb;
+ --green:#83d5a5;--red:#e9959a;--amber:#8ab4cc;
+}
+html{background:#07182b}
+body{
+ color:var(--text);
+ background:
+  radial-gradient(ellipse at 50% -20%,rgba(0,83,133,.38),transparent 58%),
+  linear-gradient(145deg,#0b2037 0%,#07182b 58%,#061426 100%);
+ background-attachment:fixed;
+}
+body:before{opacity:.055;background-size:310px 270px}
+.wrap{max-width:1320px;padding-top:30px}
+.logo{
+ background:linear-gradient(145deg,#075078,#003153);
+ border:1px solid rgba(89,157,195,.62);
+ box-shadow:0 0 26px rgba(0,49,83,.42),inset 0 1px 0 #ffffff28;
+}
+.eyebrow{color:#8bbfe0;letter-spacing:3.5px}
+.brand h1{letter-spacing:2px;color:#f5f9fc}
+.sub{color:#a0b4c6}
+.status{color:#dceaf5;background:#15334f;border:1px solid rgba(132,177,210,.22);backdrop-filter:blur(14px)}
+h2{color:#e4f0f8}
+.card,.panel{
+ background:linear-gradient(145deg,#153653 0%,#102b45 72%,#0d253d 100%);
+ border:1px solid rgba(132,177,210,.19);
+ box-shadow:0 16px 42px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.055);
+ backdrop-filter:blur(18px);
+}
+.card{border-radius:16px;position:relative;overflow:hidden}
+.card:before{content:"";position:absolute;inset:0 0 auto;height:1px;background:linear-gradient(90deg,transparent,rgba(60,151,205,.85),transparent)}
+.card .label{color:#a0b9cc}
+.value{font-weight:700;color:#f1f7fb}
+.accent{color:#83c8ee}
+.green{color:var(--green)}
+button,.button-link{
+ color:#f5f8fa;background:linear-gradient(135deg,#075078,#003153 78%,#00243b);
+ border:1px solid rgba(90,158,195,.55);
+ box-shadow:0 7px 20px rgba(0,49,83,.25),inset 0 1px 0 #ffffff20;
+}
+button:hover:not(:disabled),.button-link:hover{filter:brightness(1.18);box-shadow:0 10px 28px rgba(0,49,83,.42)}
+button.secondary{color:#e4edf4;background:#1a3b57;border:1px solid rgba(132,177,210,.2);box-shadow:none}
+button.danger{color:#f0b2b5;background:rgba(100,40,44,.32);border:1px solid rgba(220,110,120,.25);box-shadow:none}
+.field label{color:#b4c9d9}
+.field input,.search{color:var(--text);background:#091e32;border:1px solid rgba(132,177,210,.22)}
+.field input:focus,.search:focus{border-color:#39799e;box-shadow:0 0 0 3px rgba(0,49,83,.38)}
+.hint,.subline,.bottom{color:#a0b4c6}
+th{color:#b6cad9;border-bottom:1px solid rgba(132,177,210,.2)}
+td{border-bottom-color:rgba(132,177,210,.12)}
+tbody tr:hover{background:rgba(0,91,145,.18)}
+.name{color:#f0f6fa}
+.empty{color:#a0b4c6}
+.modal-back{background:rgba(3,12,22,.72)}
+.modal{background:linear-gradient(145deg,#153653,#0d253d);border:1px solid rgba(132,177,210,.2);box-shadow:0 24px 80px #000b}
+.auth{box-shadow:0 24px 80px #0008,0 0 42px rgba(0,49,83,.2)}
+#ton-connect button{background:linear-gradient(135deg,#075078,#003153)}
+.section-nav{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px;padding:10px;border:1px solid rgba(132,177,210,.16);border-radius:14px;background:rgba(9,30,50,.78);position:sticky;top:8px;z-index:20;backdrop-filter:blur(14px)}
+.section-nav a{color:#c6dced;text-decoration:none;font-size:12px;font-weight:700;padding:8px 12px;border-radius:9px;background:#153653;border:1px solid rgba(132,177,210,.15)}
+.section-nav a:hover{background:#003153;border-color:#39799e}
+#statsSection,#fragmentBuyPanel,#walletPanel,#newPurchasePanel,#historyPanel{scroll-margin-top:76px}
+@media(max-width:600px){
+ .wrap{padding-top:18px}
+ .panel{border-radius:16px}
+ .section-nav{gap:6px;padding:8px}
+ .section-nav a{font-size:11px;padding:7px 9px}
+}
 :root{
  --bg:#1b2026;--panel:#292f36;--line:rgba(255,255,255,.16);
  --cyan:#79aeca;--muted:#a0a4a8;--text:#f4f4f4;
@@ -272,7 +340,15 @@ tbody tr:hover{background:rgba(0,70,110,.20)}
 
 <main id="app" class="hidden">
 
-<section>
+<nav class="section-nav" aria-label="Разделы учёта">
+ <a href="#statsSection">Обзор</a>
+ <a href="#fragmentBuyPanel">Покупка Stars</a>
+ <a href="#walletPanel">TON-кошелёк</a>
+ <a href="#newPurchasePanel">Новая закупка</a>
+ <a href="#historyPanel">История</a>
+</nav>
+
+<section id="statsSection">
 <h2>Общая статистика</h2>
 <div class="stats">
 <div class="card"><div class="label">Всего куплено</div><div class="value accent" id="sStars">0 ⭐</div></div>
@@ -325,7 +401,7 @@ tbody tr:hover{background:rgba(0,70,110,.20)}
 <div class="hint">Подключение передаёт приложению публичный адрес. Приложение не запрашивает подпись сообщений и не отправляет транзакции. Seed-фраза и приватный ключ не нужны.</div>
 </section>
 
-<section class="panel">
+<section class="panel" id="newPurchasePanel">
 <div class="panel-head">
 <h2>Новая закупка</h2>
 <button type="button" class="secondary small" id="logoutBtn">Выйти</button>
@@ -349,7 +425,7 @@ tbody tr:hover{background:rgba(0,70,110,.20)}
 <div class="hint">Курс загружается автоматически из CoinGecko и сохраняется в каждой закупке. Сумму TON в конвертере вводишь сам; рублёвый эквивалент рассчитывается автоматически. Фактические расходы можешь скорректировать вручную.</div>
 </section>
 
-<section class="panel">
+<section class="panel" id="historyPanel">
 <div class="panel-head">
 <h2>История закупок</h2>
 <div class="toolbar">
