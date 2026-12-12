@@ -302,6 +302,32 @@ tbody tr:hover{background:rgba(0,70,110,.20)}
  .wrap{padding-top:18px}
  .panel{border-radius:16px}
 }
+
+/* Белая кнопка открытия TON-транзакции */
+#walletTxBody a.tx-open-link,
+#walletTxBody a.tx-open-link:visited,
+#walletTxBody a.tx-open-link:hover,
+#walletTxBody a.tx-open-link:focus,
+#walletTxBody a.tx-open-link:active{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  padding:6px 10px;
+  border:1px solid rgba(255,255,255,.72);
+  border-radius:8px;
+  color:#fff!important;
+  background:rgba(255,255,255,.07)!important;
+  text-decoration:none!important;
+  box-shadow:0 0 8px rgba(255,255,255,.22),inset 0 0 6px rgba(255,255,255,.06);
+  text-shadow:0 0 7px rgba(255,255,255,.45);
+  transition:background .18s ease,box-shadow .18s ease;
+}
+#walletTxBody a.tx-open-link:hover{
+  background:rgba(255,255,255,.15)!important;
+  box-shadow:0 0 13px rgba(255,255,255,.38),inset 0 0 8px rgba(255,255,255,.1);
+}
+
 </style>
 </head>
 <body>
@@ -652,6 +678,7 @@ async function loadWalletTransactions() {
         link.href = 'https://tonviewer.com/transaction/' + encodeURIComponent(hash);
         link.target = '_blank';
         link.rel = 'noopener noreferrer';
+        link.className = 'tx-open-link';
         link.textContent = 'Открыть ↗';
         linkCell.appendChild(link);
       } else {
